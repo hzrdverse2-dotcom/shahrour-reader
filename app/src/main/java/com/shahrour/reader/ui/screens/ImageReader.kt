@@ -89,43 +89,42 @@ fun ImageReader(
     val vertical = direction == "vertical"
     val current = pager.currentPage
 
+    // تغییر جهت با انگشت: صفحهٔ جاری حفظ می‌شود (پاگر با کلید تازه ساخته می‌شود)
+    val switchDirection: (Boolean) -> Unit = { isVertical ->
+        val want = if (isVertical) "vertical" else "horizontal"
+        if (direction != want) {
+            com.shahrour.reader.data.Sfx.page()
+            onDirectionChange(want)
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         if (vertical) {
             VerticalPager(
                 state = pager,
+                key = { page -> "v$page" },
                 modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = zs.scale <= 1.01f
+                userScrollEnabled = true
             ) { page ->
                 PageContent(
                     page = page, total = total, cache = cache, ctx = ctx, pal = pal, zs = zs,
                     onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
                     onLongPressPage = onLongPressPage,
-                    onSwipeAxis = { isVertical ->
-                        val want = if (isVertical) "vertical" else "horizontal"
-                        if (com.shahrour.reader.data.SettingsStore.pageDirection != want) {
-                            com.shahrour.reader.data.SettingsStore.pageDirection = want
-                            com.shahrour.reader.data.SettingsStore.save()
-                        }
-                    }
+                    onSwipeAxis = { isVertical -> switchDirection(isVertical) }
                 )
             }
         } else {
             HorizontalPager(
                 state = pager,
+                key = { page -> "h$page" },
                 modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = zs.scale <= 1.01f
+                userScrollEnabled = true
             ) { page ->
                 PageContent(
                     page = page, total = total, cache = cache, ctx = ctx, pal = pal, zs = zs,
                     onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
                     onLongPressPage = onLongPressPage,
-                    onSwipeAxis = { isVertical ->
-                        val want = if (isVertical) "vertical" else "horizontal"
-                        if (com.shahrour.reader.data.SettingsStore.pageDirection != want) {
-                            com.shahrour.reader.data.SettingsStore.pageDirection = want
-                            com.shahrour.reader.data.SettingsStore.save()
-                        }
-                    }
+                    onSwipeAxis = { isVertical -> switchDirection(isVertical) }
                 )
             }
         }
