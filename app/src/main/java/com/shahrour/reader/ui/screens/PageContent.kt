@@ -5,7 +5,10 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,17 +102,28 @@ fun PageContent(
                 )
             }
             .pointerInput(Unit) {
-                detectTransformGestures { _, pan, zoomChange, _ ->
-                    val newZoom = (zoom * zoomChange).coerceIn(1f, maxZoom)
-                    if (newZoom > 1.01f) {
-                        val maxX = (boxW * (newZoom - 1f)) / 2f
-                        val maxY = (boxH * (newZoom - 1f)) / 2f
-                        onZoom(
-                            newZoom,
-                            (panX + pan.x).coerceIn(-maxX, maxX),
-                            (panY + pan.y).coerceIn(-maxY, maxY)
-                        )
-                    } else onZoom(newZoom, 0f, 0f)
+                // فقط حرکت دو انگشتی برای زوم؛ کشیدن یک انگشتی به پاگر می‌رسد تا صفحه عوض شود
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.count { it.pressed }
+                        if (pressed >= 2) {
+                            val zoomChange = event.calculateZoom()
+                            val pan = event.calculatePan()
+                            val newZoom = (zoom * zoomChange).coerceIn(1f, maxZoom)
+                            if (newZoom > 1.01f) {
+                                val maxX = (boxW * (newZoom - 1f)) / 2f
+                                val maxY = (boxH * (newZoom - 1f)) / 2f
+                                onZoom(
+                                    newZoom,
+                                    (panX + pan.x).coerceIn(-maxX, maxX),
+                                    (panY + pan.y).coerceIn(-maxY, maxY)
+                                )
+                            } else onZoom(newZoom, 0f, 0f)
+                            event.changes.forEach { it.consume() }
+                        }
+                    } while (event.changes.any { it.pressed })
                 }
             },
         contentAlignment = Alignment.Center
