@@ -169,15 +169,6 @@ fun LibraryScreen(
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(
-                onClick = onImport,
-                icon = { Icon(Icons.Filled.Add, null) },
-                text = { Text("افزودن کتاب") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            )
-        },
         containerColor = MaterialTheme.colorScheme.background
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -224,7 +215,7 @@ fun LibraryScreen(
             }
 
             if (filtered.isEmpty()) {
-                EmptyLibrary(onImport)
+                EmptyLibrary()
             } else if (SettingsStore.libraryView == "grid") {
                 LazyVerticalGrid(
                     columns = GridCells.Adaptive(140.dp),
@@ -359,7 +350,7 @@ private fun BookRow(book: Book, onClick: () -> Unit, onLongClick: () -> Unit, on
 }
 
 @Composable
-private fun EmptyLibrary(onImport: () -> Unit) {
+private fun EmptyLibrary() {
     Column(
         Modifier
             .fillMaxSize()
@@ -367,15 +358,13 @@ private fun EmptyLibrary(onImport: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("کتابخانه خالی است", style = MaterialTheme.typography.headlineMedium)
+        Text("کتابی در کتابخانه نیست", style = MaterialTheme.typography.headlineMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            "برای شروع، کتابی با فرمت PDF، EPUB یا TXT از حافظهٔ گوشی اضافه کنید.",
+            "کتاب همراه برنامه در حال آماده‌سازی است؛ برنامه را دوباره باز کنید.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(Modifier.height(20.dp))
-        ExtendedFloatingActionButton(onClick = onImport, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("افزودن کتاب") })
     }
 }
 

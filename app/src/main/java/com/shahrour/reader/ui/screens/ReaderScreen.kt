@@ -24,7 +24,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,6 +44,7 @@ import androidx.compose.material.icons.filled.Nightlight
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.TextFields
@@ -125,6 +128,7 @@ fun ReaderScreen(
     onDictionary: (String) -> Unit,
     onTranslate: (String) -> Unit,
     onStats: () -> Unit,
+    onSettings: () -> Unit = {},
     jumpChapter: Int? = null,
     onJumpHandled: () -> Unit = {}
 ) {
@@ -211,7 +215,15 @@ fun ReaderScreen(
                     startPage = pageIndex + 1,
                     onPage = { pageIndex = it - 1 },
                     pal = pal,
-                    onTapCenter = { showUi = !showUi }
+                    onTapCenter = { showUi = !showUi },
+                    onPrev = {
+                        pagesThisSession++
+                        pageIndex = (pageIndex - 1).coerceAtLeast(0)
+                    },
+                    onNext = {
+                        pagesThisSession++
+                        pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1)
+                    }
                 )
             } else if (SettingsStore.readingMode == "paged") {
                 PagedChapter(
@@ -244,7 +256,7 @@ fun ReaderScreen(
                 ReaderTopBar(
                     title = data.title,
                     chapterTitle = if (isImageBook) "صفحهٔ ${pageIndex + 1} — ${chapter.title}" else chapter.title,
-                    onBack = onBack,
+                    onBack = if (isImageBook) null else onBack,
                     onToc = onToc,
                     onSearch = onSearchInBook,
                     onStyle = { showStyle = true },
@@ -266,7 +278,8 @@ fun ReaderScreen(
                     onAnnotations = onAnnotations,
                     onTts = { showStyle = false; showTts = true },
                     onStats = onStats,
-                    onDict = { onDictionary(chapter.paragraphs.firstOrNull()?.text?.take(20) ?: "") }
+                    onDict = { onDictionary(chapter.paragraphs.firstOrNull()?.text?.take(20) ?: "") },
+                    onSettings = onSettings
                 )
             }
 
@@ -364,7 +377,7 @@ data class SelectedText(val text: String)
 private fun ReaderTopBar(
     title: String,
     chapterTitle: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onToc: () -> Unit,
     onSearch: () -> Unit,
     onStyle: () -> Unit,
@@ -375,7 +388,8 @@ private fun ReaderTopBar(
     onAnnotations: () -> Unit,
     onTts: () -> Unit,
     onStats: () -> Unit,
-    onDict: () -> Unit
+    onDict: () -> Unit,
+    onSettings: () -> Unit
 ) {
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), shadowElevation = 2.dp) {
         Row(
@@ -384,7 +398,9 @@ private fun ReaderTopBar(
                 .padding(horizontal = 4.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "بازگشت") }
+            if (onBack != null) {
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "بازگشت") }
+            }
             Column(Modifier.weight(1f)) {
                 Text(title, maxLines = 1, style = MaterialTheme.typography.titleMedium)
                 Text(chapterTitle, maxLines = 1, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -401,6 +417,7 @@ private fun ReaderTopBar(
                     DropdownMenuItem(text = { Text("خواندن صوتی") }, leadingIcon = { Icon(Icons.Filled.Headphones, null) }, onClick = { onMenu(false); onTts() })
                     DropdownMenuItem(text = { Text("آمار مطالعه") }, leadingIcon = { Icon(Icons.Filled.Timer, null) }, onClick = { onMenu(false); onStats() })
                     DropdownMenuItem(text = { Text("واژه‌نامه") }, leadingIcon = { Icon(Icons.Filled.TextFields, null) }, onClick = { onMenu(false); onDict() })
+                    DropdownMenuItem(text = { Text("تنظیمات برنامه") }, leadingIcon = { Icon(Icons.Filled.Settings, null) }, onClick = { onMenu(false); onSettings() })
                 }
             }
         }
@@ -634,7 +651,8 @@ private fun paginate(chapter: Chapter, charsPerPage: Int): List<String> {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun StyleSheet(bookId: String, onDismiss: () -> Unit, onChanged: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // پنجرهٔ پایینی طوری باز می‌ماند که متن بالای آن دیده و همزمان ویرایش شود
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     var size by remember { mutableStateOf(SettingsStore.fontSize) }
     var lh by remember { mutableStateOf(SettingsStore.lineHeight) }
     var margin by remember { mutableStateOf(SettingsStore.pageMargin) }
@@ -642,7 +660,11 @@ private fun StyleSheet(bookId: String, onDismiss: () -> Unit, onChanged: () -> U
     var brightness by remember { mutableStateOf(SettingsStore.brightness) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(20.dp)) {
+        Column(
+            Modifier
+                .padding(20.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
             Text("ظاهر متن", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
             Text("تم مطالعه", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

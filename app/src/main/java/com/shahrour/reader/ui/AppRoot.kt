@@ -105,12 +105,18 @@ fun AppRoot(
         return
     }
 
+    var splashDone by remember { mutableStateOf(false) }
+
     Surface(modifier = Modifier.fillMaxSize()) {
-        NavHost(navController = nav, startDestination = "library") {
+        val builtIn = Library.books.firstOrNull { it.builtIn }
+        NavHost(
+            navController = nav,
+            startDestination = if (builtIn != null) "reader/${builtIn.id}" else "library"
+        ) {
             composable("library") {
                 LibraryScreen(
                     onOpen = { book -> nav.navigate("reader/${book.id}") },
-                    onImport = { pickBook.launch(arrayOf("application/pdf", "application/epub+zip", "text/plain", "application/zip", "*/*")) },
+                    onImport = { },
                     onSettings = { nav.navigate("settings") },
                     onStats = { nav.navigate("stats") },
                     onSearch = { nav.navigate("search") },
@@ -132,7 +138,8 @@ fun AppRoot(
                     onAnnotations = { nav.navigate("annotations/$id") },
                     onDictionary = { word -> nav.navigate("dict/$word") },
                     onTranslate = { text -> nav.navigate("translate/$text") },
-                    onStats = { nav.navigate("stats/$id") }
+                    onStats = { nav.navigate("stats/$id") },
+                    onSettings = { nav.navigate("settings") }
                 )
             }
             composable("toc/{id}") { entry ->
@@ -170,6 +177,9 @@ fun AppRoot(
                 )
             }
             composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
+        }
+        if (!splashDone) {
+            com.shahrour.reader.ui.screens.SplashOverlay(onFinished = { splashDone = true })
         }
     }
 }
