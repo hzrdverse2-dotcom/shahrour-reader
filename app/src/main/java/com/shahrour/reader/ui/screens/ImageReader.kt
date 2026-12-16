@@ -10,6 +10,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -182,37 +183,61 @@ fun ImageReader(
             }
         }
 
-        // دکمه‌های پایین — راست‌به‌چپ: راست «صفحهٔ قبل»، چپ «صفحهٔ بعد»
+        // نوار پایین: «صفحهٔ قبل» — «فارسی/جهت» — «صفحهٔ بعد»
         if (zs.scale <= 1.01f) {
-            NavButton(false, current > 0, pal, onPrev, Modifier.align(Alignment.BottomStart).padding(10.dp))
-            NavButton(true, current < total - 1, pal, onNext, Modifier.align(Alignment.BottomEnd).padding(10.dp))
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                // راست‌به‌چپ: سمت راست «صفحهٔ قبل»
+                BottomPill("صفحهٔ قبل", pal, enabled = current > 0) {
+                    com.shahrour.reader.data.Sfx.page(); onPrev()
+                }
+                BottomPill(
+                    if (vertical) "فارسی · عمودی" else "فارسی · افقی",
+                    pal,
+                    enabled = true,
+                    highlight = true
+                ) {
+                    com.shahrour.reader.data.Sfx.tap()
+                    val want = if (vertical) "horizontal" else "vertical"
+                    com.shahrour.reader.data.SettingsStore.pageDirection = want
+                    com.shahrour.reader.data.SettingsStore.save()
+                }
+                BottomPill("صفحهٔ بعد", pal, enabled = current < total - 1) {
+                    com.shahrour.reader.data.Sfx.page(); onNext()
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun NavButton(
-    left: Boolean,
-    enabled: Boolean,
+private fun BottomPill(
+    label: String,
     pal: Palette,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    enabled: Boolean,
+    highlight: Boolean = false,
+    onClick: () -> Unit
 ) {
-    FilledIconButton(
-        onClick = { com.shahrour.reader.data.Sfx.page(); onClick() },
-        enabled = enabled,
-        modifier = modifier.size(46.dp),
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = pal.surface.copy(alpha = 0.85f),
-            contentColor = pal.text,
-            disabledContainerColor = pal.surface.copy(alpha = 0.35f),
-            disabledContentColor = pal.muted
-        )
+    Box(
+        Modifier
+            .background(
+                if (highlight) pal.surface.copy(alpha = 0.95f) else pal.surface.copy(alpha = 0.85f),
+                RoundedCornerShape(20.dp)
+            )
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 14.dp, vertical = 9.dp)
     ) {
-        Icon(
-            imageVector = if (left) Icons.AutoMirrored.Filled.KeyboardArrowLeft
-            else Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = if (left) "صفحهٔ بعد" else "صفحهٔ قبل"
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = if (enabled) pal.text else pal.muted.copy(alpha = 0.5f)
         )
     }
 }
