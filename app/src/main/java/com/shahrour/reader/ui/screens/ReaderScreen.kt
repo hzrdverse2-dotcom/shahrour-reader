@@ -124,7 +124,9 @@ fun ReaderScreen(
     onAnnotations: () -> Unit,
     onDictionary: (String) -> Unit,
     onTranslate: (String) -> Unit,
-    onStats: () -> Unit
+    onStats: () -> Unit,
+    jumpChapter: Int? = null,
+    onJumpHandled: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -139,8 +141,15 @@ fun ReaderScreen(
     var selected by remember { mutableStateOf<SelectedText?>(null) }
     var sessionStart by remember { mutableStateOf(System.currentTimeMillis()) }
     var pagesThisSession by remember { mutableIntStateOf(0) }
+    var pageIndex by remember { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
+
+    LaunchedEffect(jumpChapter) {
+        val j = jumpChapter ?: return@LaunchedEffect
+        chapterIndex = j.coerceAtLeast(0)
+        onJumpHandled()
+    }
 
     LaunchedEffect(bookId) {
         val b = Library.find(bookId) ?: return@LaunchedEffect
@@ -150,6 +159,7 @@ fun ReaderScreen(
         Library.upsert(b.copy(lastOpenedAt = System.currentTimeMillis()))
         Library.reloadMarks(bookId)
         chapterIndex = b.chapter.coerceIn(0, (content!!.chapters.size - 1).coerceAtLeast(0))
+        pageIndex = (b.lastPage - 1).coerceIn(0, (b.totalPages - 1).coerceAtLeast(0))
     }
 
     // save progress on leave
@@ -157,8 +167,10 @@ fun ReaderScreen(
         onDispose {
             val b = Library.find(bookId) ?: return@onDispose
             val c = content ?: return@onDispose
-            val frac = if (c.chapters.isEmpty()) 0f else (chapterIndex + 1f) / c.chapters.size
-            Library.upsert(b.copy(chapter = chapterIndex, progress = frac, pagesRead = b.pagesRead + pagesThisSession))
+            val frac = if (b.totalPages > 0) (pageIndex + 1f) / b.totalPages
+                       else if (c.chapters.isEmpty()) 0f else (chapterIndex + 1f) / c.chapters.size
+            Library.upsert(b.copy(chapter = chapterIndex, progress = frac, lastPage = pageIndex + 1,
+                pagesRead = b.pagesRead + pagesThisSession))
             val secs = ((System.currentTimeMillis() - sessionStart) / 1000).toInt()
             if (secs > 20) Library.addSession(bookId, sessionStart, secs, pagesThisSession)
             SettingsStore.save()
@@ -181,8 +193,11 @@ fun ReaderScreen(
         return
     }
 
+    val bk = book ?: return
+    val isImageBook = bk.builtIn && bk.format == "jpg"
     val chapter: Chapter = data.chapters.getOrNull(chapterIndex) ?: data.chapters.first()
-    val progress = if (data.chapters.isEmpty()) 0f else (chapterIndex + 1f) / data.chapters.size
+    val progress = if (isImageBook) (pageIndex + 1f) / bk.totalPages.coerceAtLeast(1)
+                   else if (data.chapters.isEmpty()) 0f else (chapterIndex + 1f) / data.chapters.size
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -190,7 +205,15 @@ fun ReaderScreen(
         modifier = Modifier.background(bgBrush)
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
-            if (SettingsStore.readingMode == "paged") {
+            if (isImageBook) {
+                ImageReader(
+                    book = bk,
+                    startPage = pageIndex + 1,
+                    onPage = { pageIndex = it - 1 },
+                    pal = pal,
+                    onTapCenter = { showUi = !showUi }
+                )
+            } else if (SettingsStore.readingMode == "paged") {
                 PagedChapter(
                     chapter = chapter,
                     textStyle = textStyle,
@@ -220,7 +243,7 @@ fun ReaderScreen(
             AnimatedVisibility(visible = showUi, modifier = Modifier.align(Alignment.TopCenter)) {
                 ReaderTopBar(
                     title = data.title,
-                    chapterTitle = chapter.title,
+                    chapterTitle = if (isImageBook) "صفحهٔ ${pageIndex + 1} — ${chapter.title}" else chapter.title,
                     onBack = onBack,
                     onToc = onToc,
                     onSearch = onSearchInBook,
@@ -231,8 +254,9 @@ fun ReaderScreen(
                         scope.launch {
                             Library.addBookmark(
                                 Bookmark(
-                                    bookId = bookId, chapter = chapterIndex, offset = 0,
-                                    preview = chapter.paragraphs.firstOrNull()?.text?.take(90) ?: chapter.title
+                                    bookId = bookId, chapter = if (isImageBook) pageIndex + 1 else chapterIndex, offset = 0,
+                                    preview = if (isImageBook) "صفحهٔ ${pageIndex + 1} — ${bk.title}"
+                                              else (chapter.paragraphs.firstOrNull()?.text?.take(90) ?: chapter.title)
                                 )
                             )
                             snackbar.showSnackbar("بوکمارک افزوده شد")
@@ -248,16 +272,30 @@ fun ReaderScreen(
 
             // bottom bar
             AnimatedVisibility(visible = showUi, modifier = Modifier.align(Alignment.BottomCenter)) {
-                ReaderBottomBar(
-                    chapter = chapterIndex + 1,
-                    chapters = data.chapters.size,
-                    percent = progress,
-                    clock = SettingsStore.showClock,
-                    onPrev = { pagesThisSession++; chapterIndex = (chapterIndex - 1).coerceAtLeast(0) },
-                    onNext = { pagesThisSession++; chapterIndex = (chapterIndex + 1).coerceAtMost(data.chapters.size - 1) },
-                    onSeek = { f -> chapterIndex = ((f * (data.chapters.size - 1)).toInt()).coerceIn(0, data.chapters.size - 1) },
-                    onAnnotations = onAnnotations
-                )
+                if (isImageBook) {
+                    ReaderBottomBar(
+                        chapter = pageIndex + 1,
+                        chapters = bk.totalPages.coerceAtLeast(1),
+                        percent = progress,
+                        clock = SettingsStore.showClock,
+                        pageLabel = "صفحه",
+                        onPrev = { pagesThisSession++; pageIndex = (pageIndex - 1).coerceAtLeast(0) },
+                        onNext = { pagesThisSession++; pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1) },
+                        onSeek = { f -> pageIndex = ((f * (bk.totalPages - 1)).toInt()).coerceIn(0, bk.totalPages - 1) },
+                        onAnnotations = onAnnotations
+                    )
+                } else {
+                    ReaderBottomBar(
+                        chapter = chapterIndex + 1,
+                        chapters = data.chapters.size,
+                        percent = progress,
+                        clock = SettingsStore.showClock,
+                        onPrev = { pagesThisSession++; chapterIndex = (chapterIndex - 1).coerceAtLeast(0) },
+                        onNext = { pagesThisSession++; chapterIndex = (chapterIndex + 1).coerceAtMost(data.chapters.size - 1) },
+                        onSeek = { f -> chapterIndex = ((f * (data.chapters.size - 1)).toInt()).coerceIn(0, data.chapters.size - 1) },
+                        onAnnotations = onAnnotations
+                    )
+                }
             }
         }
     }
@@ -375,6 +413,7 @@ private fun ReaderBottomBar(
     chapters: Int,
     percent: Float,
     clock: Boolean,
+    pageLabel: String = "فصل",
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Float) -> Unit,
@@ -383,7 +422,7 @@ private fun ReaderBottomBar(
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), shadowElevation = 2.dp) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("فصل $chapter / $chapters", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$pageLabel $chapter / $chapters", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 if (clock) {
                     Text(

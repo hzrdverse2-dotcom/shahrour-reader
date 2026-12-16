@@ -37,7 +37,7 @@ import com.shahrour.reader.data.Library
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TocScreen(bookId: String, onBack: () -> Unit) {
+fun TocScreen(bookId: String, onBack: () -> Unit, onPick: (Int) -> Unit = {}) {
     val ctx = LocalContext.current
     var chapters by remember { mutableStateOf<List<Chapter>>(emptyList()) }
     val book = Library.find(bookId)
@@ -61,7 +61,7 @@ fun TocScreen(bookId: String, onBack: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { }
+                        .clickable { onPick(i) }
                         .padding(horizontal = 20.dp, vertical = 14.dp)
                 ) {
                     Text(

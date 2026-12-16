@@ -148,24 +148,25 @@ object Library {
 
     /** کتاب همراه برنامه: اگر کتابخانه خالی باشد، کتاب «سنت رسولی و سنت نبوی» افزوده می‌شود. */
     private fun seedBuiltIn() {
-        if (books.any { it.builtIn } || books.isNotEmpty()) return
+        if (books.any { it.builtIn }) return
         try {
             val json = ctx.assets.open("book.json").bufferedReader().use { it.readText() }
             val t = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
                 .decodeFromString(BookText.serializer(), json)
+            val pages = t.chapters.flatMap { it.pages }.distinct().size
             upsert(
                 Book(
                     id = t.id,
                     title = t.title,
                     author = t.author,
                     translator = t.translator,
-                    format = "txt",
-                    filePath = "book.json",
+                    format = "jpg",
+                    filePath = "pages/",
                     builtIn = true,
                     shelf = "کتابخانه",
                     totalChapters = t.chapters.size,
                     totalChars = t.chapters.sumOf { ch -> ch.paragraphs.sumOf { it.text.length } },
-                    totalPages = t.chapters.sumOf { ch -> (ch.paragraphs.sumOf { it.text.length } / 900).coerceAtLeast(1) }
+                    totalPages = if (pages > 0) pages else 159
                 )
             )
         } catch (_: Throwable) {

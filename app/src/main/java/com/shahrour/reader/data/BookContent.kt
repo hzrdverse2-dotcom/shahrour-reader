@@ -20,7 +20,10 @@ data class Chapter(
     val id: Int,
     val title: String,
     val subtitle: String = "",
-    val paragraphs: List<Para>
+    val paragraphs: List<Para>,
+    val startPage: Int = 0,
+    val endPage: Int = 0,
+    val pages: List<Int> = emptyList()
 )
 
 @Serializable

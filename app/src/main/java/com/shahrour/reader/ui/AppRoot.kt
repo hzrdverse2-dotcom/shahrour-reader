@@ -53,6 +53,7 @@ fun AppRoot(
 ) {
     val ctx = LocalContext.current
     val nav = rememberNavController()
+    var gotoChapter by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var importedToast by remember { mutableStateOf<String?>(null) }
     var pickerFor by remember { mutableStateOf("book") }
 
@@ -123,6 +124,8 @@ fun AppRoot(
                 val id = entry.arguments?.getString("id") ?: return@composable
                 ReaderScreen(
                     bookId = id,
+                    jumpChapter = gotoChapter?.takeIf { it.first == id }?.second,
+                    onJumpHandled = { gotoChapter = null },
                     onBack = { nav.popBackStack() },
                     onToc = { nav.navigate("toc/$id") },
                     onSearchInBook = { nav.navigate("search/$id") },
@@ -133,7 +136,14 @@ fun AppRoot(
                 )
             }
             composable("toc/{id}") { entry ->
-                TocScreen(entry.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() })
+                TocScreen(
+                    bookId = entry.arguments?.getString("id") ?: "",
+                    onBack = { nav.popBackStack() },
+                    onPick = { idx ->
+                        gotoChapter = (entry.arguments?.getString("id") ?: "") to idx
+                        nav.popBackStack()
+                    }
+                )
             }
             composable("search/{id}") { entry ->
                 SearchScreen(entry.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() })
