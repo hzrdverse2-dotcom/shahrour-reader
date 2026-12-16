@@ -1,5 +1,13 @@
 package com.shahrour.reader.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -7,15 +15,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ZoomOutMap
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,14 +40,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.shahrour.reader.data.Book
-import com.shahrour.reader.data.SettingsStore
 import com.shahrour.reader.ui.theme.Palette
 
-/** کتاب تصویری: هم ورق زدن افقی (راست‌به‌چپ) و هم اسکرول عمودی، با زوم و اشتراک‌گذاری. */
+/**
+ * کتاب تصویری: ورق زدن افقی و اسکرول عمودی، زوم آزاد تا ۱۶ برابر که تا برگرداندن دستی باقی می‌ماند،
+ * با تشخیص خودکار جهت از روی حرکت انگشت.
+ */
 @Composable
 fun ImageReader(
     book: Book,
@@ -60,16 +79,18 @@ fun ImageReader(
     }
 
     val cache = remember { mutableStateMapOf<Int, ImageBitmap>() }
-    var zoom by remember { mutableFloatStateOf(1f) }
-    var panX by remember { mutableFloatStateOf(0f) }
-    var panY by remember { mutableFloatStateOf(0f) }
-    var boxW by remember { mutableFloatStateOf(1f) }
-    var boxH by remember { mutableFloatStateOf(1f) }
-    val maxZoom = 5f
+    // زوم بین صفحه‌ها حفظ می‌شود؛ فقط با زوم دستی به عقب برمی‌گردد
+    val zs = remember { ZoomState() }
 
-    LaunchedEffect(pager.currentPage) { zoom = 1f; panX = 0f; panY = 0f }
+    // جهت: دستی (از دکمه) یا خودکار از روی حرکت انگشت
+    var direction by remember { mutableFloatStateOf(if (com.shahrour.reader.data.SettingsStore.pageDirection == "vertical") 1f else 0f) }
+    LaunchedEffect(Unit) {
+        com.shahrour.reader.data.SettingsStore.pageDirectionFlow.collect { d ->
+            direction = if (d == "vertical") 1f else 0f
+        }
+    }
 
-    val vertical = SettingsStore.pageDirection == "vertical"
+    val vertical = direction >= 0.5f
     val current = pager.currentPage
 
     Box(Modifier.fillMaxSize()) {
@@ -77,51 +98,92 @@ fun ImageReader(
             VerticalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = zoom <= 1.01f
+                userScrollEnabled = zs.scale <= 1.01f
             ) { page ->
                 PageContent(
-                    page = page, total = total, cache = cache, ctx = ctx, pal = pal,
-                    zoom = zoom, panX = panX, panY = panY, boxW = boxW, boxH = boxH, maxZoom = maxZoom,
-                    onZoom = { z, px, py -> zoom = z; panX = px; panY = py },
-                    onSize = { w, h -> boxW = w; boxH = h },
+                    page = page, total = total, cache = cache, ctx = ctx, pal = pal, zs = zs,
                     onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
                     onLongPressPage = onLongPressPage,
-                    onSharePage = { onSharePage(page) },
-                    onCopyPage = { onCopyPageText(page) }
+                    onSwipeAxis = { isVertical ->
+                        val want = if (isVertical) "vertical" else "horizontal"
+                        if (com.shahrour.reader.data.SettingsStore.pageDirection != want) {
+                            com.shahrour.reader.data.SettingsStore.pageDirection = want
+                            com.shahrour.reader.data.SettingsStore.save()
+                        }
+                    }
                 )
             }
         } else {
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = zoom <= 1.01f
+                userScrollEnabled = zs.scale <= 1.01f
             ) { page ->
                 PageContent(
-                    page = page, total = total, cache = cache, ctx = ctx, pal = pal,
-                    zoom = zoom, panX = panX, panY = panY, boxW = boxW, boxH = boxH, maxZoom = maxZoom,
-                    onZoom = { z, px, py -> zoom = z; panX = px; panY = py },
-                    onSize = { w, h -> boxW = w; boxH = h },
+                    page = page, total = total, cache = cache, ctx = ctx, pal = pal, zs = zs,
                     onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
                     onLongPressPage = onLongPressPage,
-                    onSharePage = { onSharePage(page) },
-                    onCopyPage = { onCopyPageText(page) }
+                    onSwipeAxis = { isVertical ->
+                        val want = if (isVertical) "vertical" else "horizontal"
+                        if (com.shahrour.reader.data.SettingsStore.pageDirection != want) {
+                            com.shahrour.reader.data.SettingsStore.pageDirection = want
+                            com.shahrour.reader.data.SettingsStore.save()
+                        }
+                    }
                 )
             }
         }
 
-        // فرستادن صفحه و کپی متن آن
-        FilledTonalIconButton(
-            onClick = { onSharePage(current) },
-            modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp)
-        ) { Icon(Icons.Filled.Share, contentDescription = "فرستادن صفحه") }
+        // جهت‌ها: بکشید تا خودکار تشخیص داده شود؛ دکمه هم برای تغییر دستی
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 6.dp)
+                .background(pal.surface.copy(alpha = 0.75f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        ) {
+            Text(
+                if (vertical) "اسکرول عمودی" else "ورق افقی",
+                fontSize = 10.sp,
+                color = pal.muted
+            )
+        }
 
-        FilledTonalIconButton(
-            onClick = { onCopyPageText(current) },
-            modifier = Modifier.align(Alignment.TopStart).padding(10.dp).size(40.dp)
-        ) { Icon(Icons.Filled.ContentCopy, contentDescription = "کپی متن صفحه") }
+        // کارهای صفحه — بالای تصویر، همیشه در دسترس
+        Row(
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 26.dp)
+                .background(pal.surface.copy(alpha = 0.92f), RoundedCornerShape(20.dp))
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            TopAction(Icons.Filled.Edit, "ویرایش متن", pal) { onLongPressPage() }
+            TopAction(Icons.Filled.Palette, "رنگ متن", pal) { onLongPressPage() }
+            TopAction(Icons.Filled.ContentCopy, "کپی متن", pal) { onCopyPageText(current) }
+            TopAction(Icons.Filled.Share, "فرستادن صفحه", pal) { onSharePage(current) }
+        }
+
+        // بازگشت سریع زوم به ۱۰۰٪
+        if (zs.scale > 1.01f) {
+            FilledTonalIconButton(
+                onClick = { zs.scale = 1f; zs.offset = Offset.Zero },
+                modifier = Modifier.align(Alignment.CenterStart).padding(8.dp).size(40.dp)
+            ) { Icon(Icons.Filled.ZoomOutMap, contentDescription = "بازگشت زوم") }
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(8.dp)
+                    .background(pal.surface.copy(alpha = 0.8f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
+            ) {
+                Text("${zoomPercent(zs)}٪", fontSize = 10.sp, color = pal.muted)
+            }
+        }
 
         // دکمه‌های پایین — راست‌به‌چپ: راست «صفحهٔ قبل»، چپ «صفحهٔ بعد»
-        if (zoom <= 1.01f) {
+        if (zs.scale <= 1.01f) {
             NavButton(false, current > 0, pal, onPrev, Modifier.align(Alignment.BottomStart).padding(10.dp))
             NavButton(true, current < total - 1, pal, onNext, Modifier.align(Alignment.BottomEnd).padding(10.dp))
         }
@@ -152,5 +214,23 @@ private fun NavButton(
             else Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = if (left) "صفحهٔ بعد" else "صفحهٔ قبل"
         )
+    }
+}
+
+@Composable
+private fun TopAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    pal: Palette,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = label, tint = pal.text, modifier = Modifier.size(19.dp))
     }
 }

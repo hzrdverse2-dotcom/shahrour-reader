@@ -82,6 +82,7 @@ object SettingsStore {
         readingTheme = s("readingTheme", "sepia")
         readingMode = s("readingMode", "scroll")
         pageDirection = s("pageDirection", "horizontal")
+        directionChannel.value = pageDirection
         textColor = i("textColor", 0)
         pageAnim = s("pageAnim", "slide")
         showClock = prefs.getBoolean("showClock", true)
@@ -96,7 +97,13 @@ object SettingsStore {
         ttsAutoScroll = prefs.getBoolean("ttsAutoScroll", true)
     }
 
+    private val directionChannel = kotlinx.coroutines.flow.MutableStateFlow("horizontal")
+
+    /** جریان تغییر جهت، تا صفحهٔ خواندن بی‌درنگ عوض شود. */
+    val pageDirectionFlow: kotlinx.coroutines.flow.StateFlow<String> get() = directionChannel
+
     fun save() {
+        directionChannel.value = pageDirection
         prefs.edit()
             .putString("themeMode", themeMode)
             .putString("accent", accent)

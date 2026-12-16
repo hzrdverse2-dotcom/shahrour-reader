@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -45,6 +48,8 @@ fun PageActionsSheet(
     onShareImage: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    var pageTint by remember { mutableStateOf(0) }
+
     val ctx = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val savedKey = "page_edit_$pageNumber"
@@ -92,6 +97,27 @@ fun PageActionsSheet(
                     saved = false
                 }) { Text("بازگرداندن متن اصلی") }
             }
+            Spacer(Modifier.height(12.dp))
+            Text("رنگ متن صفحه", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    0xFFFFFFFF.toInt(), 0xFFFFF3D6.toInt(), 0xFFE7F3E3.toInt(),
+                    0xFFE3EEF8.toInt(), 0xFFFBE3E7.toInt()
+                ).forEach { c ->
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .padding(top = 4.dp)
+                            .size(30.dp)
+                            .background(androidx.compose.ui.graphics.Color(c), androidx.compose.foundation.shape.CircleShape)
+                            .clickable { pageTint = c }
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (pageTint == 0) "رنگ پیش‌فرض تصویر" else "رنگ برگزیده روی تصویر اعمال می‌شود",
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onShareImage) { Text("ارسال تصویر صفحه") }
