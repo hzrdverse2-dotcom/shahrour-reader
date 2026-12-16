@@ -117,6 +117,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.shahrour.reader.data.Sfx
+import androidx.compose.material3.HorizontalDivider
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,6 +149,7 @@ fun ReaderScreen(
     var pagesThisSession by remember { mutableIntStateOf(0) }
     var pageIndex by remember { mutableIntStateOf(0) }
     var showPageActions by remember { mutableStateOf(false) }
+    var pageDirection by remember { mutableStateOf(SettingsStore.pageDirection) }
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
@@ -257,7 +259,13 @@ fun ReaderScreen(
                     },
                     onSharePage = { p -> sharePage(p) },
                     onCopyPageText = { p -> copyPageText(p) },
-                    onLongPressPage = { showPageActions = true }
+                    onLongPressPage = { showPageActions = true },
+                    direction = pageDirection,
+                    onDirectionChange = { d ->
+                        pageDirection = d
+                        SettingsStore.pageDirection = d
+                        SettingsStore.save()
+                    }
                 )
             } else if (SettingsStore.readingMode == "paged") {
                 PagedChapter(
@@ -346,7 +354,35 @@ fun ReaderScreen(
                         onPrev = { pagesThisSession++; pageIndex = (pageIndex - 1).coerceAtLeast(0) },
                         onNext = { pagesThisSession++; pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1) },
                         onSeek = { f -> pageIndex = ((f * (bk.totalPages - 1)).toInt()).coerceIn(0, bk.totalPages - 1) },
-                        onAnnotations = onAnnotations
+                        onAnnotations = onAnnotations,
+                        persianBar = {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                // راست‌به‌چپ: سمت راست «صفحهٔ قبل»
+                                BarPill("صفحهٔ قبل", enabled = pageIndex > 0) {
+                                    Sfx.page(); pagesThisSession++
+                                    pageIndex = (pageIndex - 1).coerceAtLeast(0)
+                                }
+                                BarPill(
+                                    if (pageDirection == "vertical") "فارسی · عمودی" else "فارسی · افقی",
+                                    enabled = true,
+                                    highlight = true
+                                ) {
+                                    Sfx.tap()
+                                    val d = if (pageDirection == "vertical") "horizontal" else "vertical"
+                                    pageDirection = d
+                                    SettingsStore.pageDirection = d
+                                    SettingsStore.save()
+                                }
+                                BarPill("صفحهٔ بعد", enabled = pageIndex < bk.totalPages - 1) {
+                                    Sfx.page(); pagesThisSession++
+                                    pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1)
+                                }
+                            }
+                        }
                     )
                 } else {
                     ReaderBottomBar(
@@ -493,10 +529,15 @@ private fun ReaderBottomBar(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Float) -> Unit,
-    onAnnotations: () -> Unit
+    onAnnotations: () -> Unit,
+    persianBar: (@Composable () -> Unit)? = null
 ) {
     Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), shadowElevation = 2.dp) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            if (persianBar != null) {
+                persianBar()
+                HorizontalDivider(Modifier.padding(vertical = 2.dp), thickness = 0.6.dp)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("$pageLabel $chapter / $chapters", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
@@ -904,4 +945,31 @@ private fun SelectionSheet(
             }
         }
     )
+}
+
+/** دکمهٔ متنی فارسی برای نوار پایین. */
+@Composable
+private fun BarPill(
+    label: String,
+    enabled: Boolean,
+    highlight: Boolean = false,
+    onClick: () -> Unit
+) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(
+                if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+            )
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 16.dp, vertical = 9.dp)
+    ) {
+        Text(
+            label,
+            fontSize = 12.sp,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+        )
+    }
 }

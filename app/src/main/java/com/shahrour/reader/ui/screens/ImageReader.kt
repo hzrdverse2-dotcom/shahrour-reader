@@ -64,7 +64,9 @@ fun ImageReader(
     onNext: () -> Unit,
     onSharePage: (Int) -> Unit,
     onCopyPageText: (Int) -> Unit,
-    onLongPressPage: () -> Unit = {}
+    onLongPressPage: () -> Unit = {},
+    direction: String = "horizontal",
+    onDirectionChange: (String) -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val total = book.totalPages.coerceAtLeast(1)
@@ -84,14 +86,7 @@ fun ImageReader(
     val zs = remember { ZoomState() }
 
     // جهت: دستی (از دکمه) یا خودکار از روی حرکت انگشت
-    var direction by remember { mutableFloatStateOf(if (com.shahrour.reader.data.SettingsStore.pageDirection == "vertical") 1f else 0f) }
-    LaunchedEffect(Unit) {
-        com.shahrour.reader.data.SettingsStore.pageDirectionFlow.collect { d ->
-            direction = if (d == "vertical") 1f else 0f
-        }
-    }
-
-    val vertical = direction >= 0.5f
+    val vertical = direction == "vertical"
     val current = pager.currentPage
 
     Box(Modifier.fillMaxSize()) {
