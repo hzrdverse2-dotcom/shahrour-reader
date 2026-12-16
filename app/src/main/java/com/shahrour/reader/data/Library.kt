@@ -143,6 +143,33 @@ object Library {
             }
         }
         reloadMarks(null)
+        seedBuiltIn()
+    }
+
+    /** کتاب همراه برنامه: اگر کتابخانه خالی باشد، کتاب «سنت رسولی و سنت نبوی» افزوده می‌شود. */
+    private fun seedBuiltIn() {
+        if (books.any { it.builtIn } || books.isNotEmpty()) return
+        try {
+            val json = ctx.assets.open("book.json").bufferedReader().use { it.readText() }
+            val t = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                .decodeFromString(BookText.serializer(), json)
+            upsert(
+                Book(
+                    id = t.id,
+                    title = t.title,
+                    author = t.author,
+                    translator = t.translator,
+                    format = "txt",
+                    filePath = "book.json",
+                    builtIn = true,
+                    shelf = "کتابخانه",
+                    totalChapters = t.chapters.size,
+                    totalChars = t.chapters.sumOf { ch -> ch.paragraphs.sumOf { it.text.length } },
+                    totalPages = t.chapters.sumOf { ch -> (ch.paragraphs.sumOf { it.text.length } / 900).coerceAtLeast(1) }
+                )
+            )
+        } catch (_: Throwable) {
+        }
     }
 
     fun upsert(b: Book) {
