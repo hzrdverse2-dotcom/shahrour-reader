@@ -50,7 +50,10 @@ fun PageContent(
     onSize: (Float, Float) -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
-    onTapCenter: () -> Unit
+    onTapCenter: () -> Unit,
+    onLongPressPage: () -> Unit,
+    onSharePage: () -> Unit,
+    onCopyPage: () -> Unit
 ) {
     // بارگذاری تنبل: صفحهٔ جاری و همسایه‌ها
     LaunchedEffect(page) {
@@ -91,7 +94,8 @@ fun PageContent(
                     },
                     onDoubleTap = {
                         if (zoom > 1.01f) onZoom(1f, 0f, 0f) else onZoom(2.5f, 0f, 0f)
-                    }
+                    },
+                    onLongPress = { onLongPressPage() }
                 )
             }
             .pointerInput(Unit) {

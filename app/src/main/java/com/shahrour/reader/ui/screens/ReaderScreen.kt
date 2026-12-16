@@ -146,6 +146,7 @@ fun ReaderScreen(
     var sessionStart by remember { mutableStateOf(System.currentTimeMillis()) }
     var pagesThisSession by remember { mutableIntStateOf(0) }
     var pageIndex by remember { mutableIntStateOf(0) }
+    var showPageActions by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
@@ -254,7 +255,8 @@ fun ReaderScreen(
                         pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1)
                     },
                     onSharePage = { p -> sharePage(p) },
-                    onCopyPageText = { p -> copyPageText(p) }
+                    onCopyPageText = { p -> copyPageText(p) },
+                    onLongPressPage = { showPageActions = true }
                 )
             } else if (SettingsStore.readingMode == "paged") {
                 PagedChapter(
@@ -363,6 +365,18 @@ fun ReaderScreen(
 
     if (showStyle) {
         TextSettingsSheet(onDismiss = { showStyle = false })
+    }
+
+    if (showPageActions && isImageBook) {
+        val pageNo = pageIndex + 1
+        val ch = data.chapters.firstOrNull { pageNo in it.pages } ?: chapter
+        PageActionsSheet(
+            pageNumber = pageNo,
+            pageText = ch.paragraphs.joinToString("\n") { it.text },
+            bookTitle = data.title,
+            onShareImage = { showPageActions = false; sharePage(pageIndex) },
+            onDismiss = { showPageActions = false }
+        )
     }
 
     if (showTts) {

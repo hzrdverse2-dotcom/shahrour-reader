@@ -43,7 +43,8 @@ fun ImageReader(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onSharePage: (Int) -> Unit,
-    onCopyPageText: (Int) -> Unit
+    onCopyPageText: (Int) -> Unit,
+    onLongPressPage: () -> Unit = {}
 ) {
     val ctx = LocalContext.current
     val total = book.totalPages.coerceAtLeast(1)
@@ -83,7 +84,10 @@ fun ImageReader(
                     zoom = zoom, panX = panX, panY = panY, boxW = boxW, boxH = boxH, maxZoom = maxZoom,
                     onZoom = { z, px, py -> zoom = z; panX = px; panY = py },
                     onSize = { w, h -> boxW = w; boxH = h },
-                    onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter
+                    onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
+                    onLongPressPage = onLongPressPage,
+                    onSharePage = { onSharePage(page) },
+                    onCopyPage = { onCopyPageText(page) }
                 )
             }
         } else {
@@ -97,7 +101,10 @@ fun ImageReader(
                     zoom = zoom, panX = panX, panY = panY, boxW = boxW, boxH = boxH, maxZoom = maxZoom,
                     onZoom = { z, px, py -> zoom = z; panX = px; panY = py },
                     onSize = { w, h -> boxW = w; boxH = h },
-                    onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter
+                    onPrev = onPrev, onNext = onNext, onTapCenter = onTapCenter,
+                    onLongPressPage = onLongPressPage,
+                    onSharePage = { onSharePage(page) },
+                    onCopyPage = { onCopyPageText(page) }
                 )
             }
         }
