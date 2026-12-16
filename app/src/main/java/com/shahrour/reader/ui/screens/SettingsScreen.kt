@@ -61,6 +61,7 @@ import com.shahrour.reader.data.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.shahrour.reader.data.Sfx
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,6 +88,31 @@ fun SettingsScreen(onBack: () -> Unit, onBackup: () -> Unit) {
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            item { GroupTitle("صدا") }
+            item {
+                SettingCard {
+                    ToggleRow("صدای برنامه (دکمه‌ها و رویدادها)", SettingsStore.sfxEnabled) { v ->
+                        SettingsStore.sfxEnabled = v; SettingsStore.save()
+                        Sfx.enabled = v
+                        if (v) Sfx.on() else Sfx.off()
+                    }
+                    Text("بلندی صدا: ${(SettingsStore.sfxVolume * 100).toInt()}٪", fontSize = 13.sp)
+                    Slider(
+                        value = SettingsStore.sfxVolume,
+                        onValueChange = { v ->
+                            SettingsStore.sfxVolume = v; Sfx.volume = v
+                        },
+                        onValueChangeFinished = { SettingsStore.save(); Sfx.tap() },
+                        valueRange = 0f..1f
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = false, onClick = { Sfx.tap() }, label = { Text("لمس", fontSize = 12.sp) })
+                        FilterChip(selected = false, onClick = { Sfx.page() }, label = { Text("ورق زدن", fontSize = 12.sp) })
+                        FilterChip(selected = false, onClick = { Sfx.success() }, label = { Text("موفقیت", fontSize = 12.sp) })
+                        FilterChip(selected = false, onClick = { Sfx.bookmark() }, label = { Text("نشانه", fontSize = 12.sp) })
+                    }
+                }
+            }
             item { GroupTitle("ظاهر برنامه") }
             item {
                 SettingCard {
@@ -94,7 +120,7 @@ fun SettingsScreen(onBack: () -> Unit, onBackup: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("system" to "سیستم", "light" to "روز", "dark" to "شب", "sepia" to "سپیا").forEach { (k, v) ->
                             FilterChip(selected = SettingsStore.themeMode == k, onClick = {
-                                SettingsStore.themeMode = k; SettingsStore.save()
+                                Sfx.tap(); SettingsStore.themeMode = k; SettingsStore.save()
                             }, label = { Text(v, fontSize = 12.sp) })
                         }
                     }
@@ -103,7 +129,7 @@ fun SettingsScreen(onBack: () -> Unit, onBackup: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("green" to "سبز", "gold" to "طلایی", "blue" to "آبی", "plum" to "بنفش").forEach { (k, v) ->
                             FilterChip(selected = SettingsStore.accent == k, onClick = {
-                                SettingsStore.accent = k; SettingsStore.save()
+                                Sfx.tap(); SettingsStore.accent = k; SettingsStore.save()
                             }, label = { Text(v, fontSize = 12.sp) })
                         }
                     }
@@ -292,6 +318,6 @@ private fun SettingCard(content: @Composable () -> Unit) {
 private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = { Sfx.click(); onChange(it) })
     }
 }

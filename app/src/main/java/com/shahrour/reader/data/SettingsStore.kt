@@ -3,6 +3,7 @@ package com.shahrour.reader.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
@@ -54,6 +55,8 @@ object SettingsStore {
     var ttsSpeed by mutableStateOf(1.0f)
     var ttsPitch by mutableStateOf(1.0f)
     var ttsAutoScroll by mutableStateOf(true)
+    var sfxEnabled by mutableStateOf(true)
+    var sfxVolume by mutableFloatStateOf(0.7f)
 
     private val perBook = HashMap<String, Boolean>()
 
@@ -95,6 +98,8 @@ object SettingsStore {
         ttsSpeed = f("ttsSpeed", 1.0f)
         ttsPitch = f("ttsPitch", 1.0f)
         ttsAutoScroll = prefs.getBoolean("ttsAutoScroll", true)
+        sfxEnabled = prefs.getBoolean("sfxEnabled", true)
+        sfxVolume = prefs.getFloat("sfxVolume", 0.7f)
     }
 
     private val directionChannel = kotlinx.coroutines.flow.MutableStateFlow("horizontal")
@@ -136,6 +141,8 @@ object SettingsStore {
             .putFloat("ttsSpeed", ttsSpeed)
             .putFloat("ttsPitch", ttsPitch)
             .putBoolean("ttsAutoScroll", ttsAutoScroll)
+            .putBoolean("sfxEnabled", sfxEnabled)
+            .putFloat("sfxVolume", sfxVolume)
             .apply()
     }
 

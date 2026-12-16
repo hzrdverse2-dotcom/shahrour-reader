@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.shahrour.reader.data.SettingsStore
+import com.shahrour.reader.data.Sfx
 
 /** نوار باریک بالای صفحه: همهٔ تنظیمات با یک لمس، بدون بستن کتاب. */
 @Composable
@@ -60,7 +61,7 @@ fun QuickBar(
             // تغییر سریع تم مطالعه
             themes.forEach { (k, v) ->
                 AssistChip(
-                    onClick = { SettingsStore.readingTheme = k; SettingsStore.save() },
+                    onClick = { Sfx.tap(); SettingsStore.readingTheme = k; SettingsStore.save() },
                     label = { Text(v, fontSize = 11.sp) },
                     colors = AssistChipDefaults.assistChipColors(
                         containerColor = if (SettingsStore.readingTheme == k)
@@ -88,7 +89,7 @@ fun QuickBar(
 @Composable
 private fun ChipButton(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     AssistChip(
-        onClick = onClick,
+        onClick = { Sfx.tap(); onClick() },
         label = { Text(label, fontSize = 11.sp) },
         leadingIcon = { Icon(icon, null, modifier = Modifier.size(16.dp)) },
         modifier = Modifier.height(32.dp)

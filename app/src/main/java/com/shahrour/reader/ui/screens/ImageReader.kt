@@ -168,7 +168,7 @@ fun ImageReader(
         // بازگشت سریع زوم به ۱۰۰٪
         if (zs.scale > 1.01f) {
             FilledTonalIconButton(
-                onClick = { zs.scale = 1f; zs.offset = Offset.Zero },
+                onClick = { com.shahrour.reader.data.Sfx.click(); zs.scale = 1f; zs.offset = Offset.Zero },
                 modifier = Modifier.align(Alignment.CenterStart).padding(8.dp).size(40.dp)
             ) { Icon(Icons.Filled.ZoomOutMap, contentDescription = "بازگشت زوم") }
             Box(
@@ -199,7 +199,7 @@ private fun NavButton(
     modifier: Modifier = Modifier
 ) {
     FilledIconButton(
-        onClick = onClick,
+        onClick = { com.shahrour.reader.data.Sfx.page(); onClick() },
         enabled = enabled,
         modifier = modifier.size(46.dp),
         colors = IconButtonDefaults.filledIconButtonColors(
@@ -228,7 +228,7 @@ private fun TopAction(
         Modifier
             .size(36.dp)
             .clip(RoundedCornerShape(50))
-            .clickable { onClick() },
+            .clickable { com.shahrour.reader.data.Sfx.tap(); onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, contentDescription = label, tint = pal.text, modifier = Modifier.size(19.dp))

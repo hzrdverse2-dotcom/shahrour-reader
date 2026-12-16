@@ -116,6 +116,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.shahrour.reader.data.Sfx
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -457,17 +458,17 @@ private fun ReaderTopBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "بازگشت") }
+                IconButton(onClick = { Sfx.tap(); onBack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "بازگشت") }
             }
             Column(Modifier.weight(1f)) {
                 Text(title, maxLines = 1, style = MaterialTheme.typography.titleMedium)
                 Text(chapterTitle, maxLines = 1, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = onToc) { Icon(Icons.Filled.List, "فهرست") }
-            IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "جست‌وجو") }
-            IconButton(onClick = onStyle) { Icon(Icons.Filled.FormatSize, "ظاهر متن") }
+            IconButton(onClick = { Sfx.tap(); onToc() }) { Icon(Icons.Filled.List, "فهرست") }
+            IconButton(onClick = { Sfx.tap(); onSearch() }) { Icon(Icons.Filled.Search, "جست‌وجو") }
+            IconButton(onClick = { Sfx.tap(); onStyle() }) { Icon(Icons.Filled.FormatSize, "ظاهر متن") }
             Box {
-                IconButton(onClick = { onMenu(true) }) { Icon(Icons.Filled.MoreVert, "بیشتر") }
+                IconButton(onClick = { Sfx.tap(); onMenu(true) }) { Icon(Icons.Filled.MoreVert, "بیشتر") }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenu(false) }) {
                     DropdownMenuItem(text = { Text("بوکمارک صفحه") }, leadingIcon = { Icon(Icons.Filled.BookmarkBorder, null) }, onClick = { onMenu(false); onBookmark() })
                     DropdownMenuItem(text = { Text("رفتن به فصل…") }, leadingIcon = { Icon(Icons.Filled.List, null) }, onClick = { onMenu(false); onGoTo() })
@@ -511,10 +512,10 @@ private fun ReaderBottomBar(
             }
             Slider(value = percent.coerceIn(0f, 1f), onValueChange = onSeek, modifier = Modifier.height(28.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onPrev) { Icon(Icons.Filled.SkipPrevious, "فصل قبل") }
-                IconButton(onClick = onNext) { Icon(Icons.Filled.SkipNext, "فصل بعد") }
+                IconButton(onClick = { Sfx.tap(); onPrev() }) { Icon(Icons.Filled.SkipPrevious, "فصل قبل") }
+                IconButton(onClick = { Sfx.tap(); onNext() }) { Icon(Icons.Filled.SkipNext, "فصل بعد") }
                 Spacer(Modifier.weight(1f))
-                IconButton(onClick = onAnnotations) { Icon(Icons.Filled.Bookmarks, "یادداشت‌ها") }
+                IconButton(onClick = { Sfx.tap(); onAnnotations() }) { Icon(Icons.Filled.Bookmarks, "یادداشت‌ها") }
             }
         }
     }
@@ -800,14 +801,14 @@ private fun TtsSheet(text: String, onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { tts.previous() }) { Icon(Icons.Filled.SkipPrevious, null) }
+                IconButton(onClick = { Sfx.tap(); tts.previous() }) { Icon(Icons.Filled.SkipPrevious, null) }
                 IconButton(onClick = {
                     if (speaking) { tts.pause(); speaking = false }
                     else { tts.speak(text, 0, speed, pitch); speaking = true }
                 }) {
                     Icon(if (speaking) Icons.Filled.Pause else Icons.Filled.PlayArrow, null, modifier = Modifier.size(36.dp))
                 }
-                IconButton(onClick = { tts.next() }) { Icon(Icons.Filled.SkipNext, null) }
+                IconButton(onClick = { Sfx.tap(); tts.next() }) { Icon(Icons.Filled.SkipNext, null) }
             }
             Spacer(Modifier.height(12.dp))
             Text("سرعت: ${String.format(Locale.US, "%.1f", speed)}×", fontSize = 12.sp)
@@ -837,7 +838,7 @@ private fun GoToDialog(chapters: List<Chapter>, onDismiss: () -> Unit, onPick: (
                                 "${i + 1}. ${c.title}",
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onPick(i) }
+                                    .clickable { Sfx.tap(); onPick(i) }
                                     .padding(vertical = 10.dp),
                                 fontSize = 14.sp
                             )
@@ -882,7 +883,7 @@ private fun SelectionSheet(
                                     .size(28.dp)
                                     .clip(RoundedCornerShape(50))
                                     .background(Color(c))
-                                    .clickable { onHighlight(c) }
+                                    .clickable { Sfx.tap(); onHighlight(c) }
                             )
                         }
                     }
@@ -896,10 +897,10 @@ private fun SelectionSheet(
         },
         dismissButton = {
             Row {
-                IconButton(onClick = onCopy) { Icon(Icons.Filled.Highlight, "کپی") }
-                IconButton(onClick = onShare) { Icon(Icons.Filled.Bookmarks, "اشتراک") }
-                IconButton(onClick = onDictionary) { Icon(Icons.Filled.TextFields, "واژه‌نامه") }
-                IconButton(onClick = onTranslate) { Icon(Icons.Filled.Translate, "ترجمه") }
+                IconButton(onClick = { Sfx.tap(); onCopy() }) { Icon(Icons.Filled.Highlight, "کپی") }
+                IconButton(onClick = { Sfx.tap(); onShare() }) { Icon(Icons.Filled.Bookmarks, "اشتراک") }
+                IconButton(onClick = { Sfx.tap(); onDictionary() }) { Icon(Icons.Filled.TextFields, "واژه‌نامه") }
+                IconButton(onClick = { Sfx.tap(); onTranslate() }) { Icon(Icons.Filled.Translate, "ترجمه") }
             }
         }
     )
