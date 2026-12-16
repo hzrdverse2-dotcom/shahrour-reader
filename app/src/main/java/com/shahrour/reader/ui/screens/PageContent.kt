@@ -149,6 +149,7 @@ fun PageContent(
             .pointerInput(Unit) {
                 // تشخیص جهت از حرکت انگشت: عمودی = اسکرول، افقی = ورق زدن
                 var start: Offset? = null
+                var used = false
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     start = down.position
@@ -156,10 +157,11 @@ fun PageContent(
                     do {
                         val ev = awaitPointerEvent()
                         val change = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.first()
-                        if (!decided && zs.scale <= 1.01f) {
+                        if (!decided && !used && zs.scale <= 1.01f) {
                             val d = change.position - start!!
                             if (kotlin.math.abs(d.x) > 28f || kotlin.math.abs(d.y) > 28f) {
                                 decided = true
+                                used = true
                                 onSwipeAxis(kotlin.math.abs(d.y) > kotlin.math.abs(d.x))
                             }
                         }
@@ -185,7 +187,7 @@ fun PageContent(
                         translationX = zs.offset.x
                         translationY = zs.offset.y
                     }
-                    .padding(horizontal = 4.dp, vertical = 52.dp)
+                    .padding(horizontal = 2.dp, vertical = 34.dp)
             )
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -118,6 +118,8 @@ import java.util.Date
 import java.util.Locale
 import com.shahrour.reader.data.Sfx
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.graphics.asImageBitmap
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,6 +152,7 @@ fun ReaderScreen(
     var pageIndex by remember { mutableIntStateOf(0) }
     var showPageActions by remember { mutableStateOf(false) }
     var pageDirection by remember { mutableStateOf(SettingsStore.pageDirection) }
+    var showAllPages by remember { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
@@ -342,6 +345,19 @@ fun ReaderScreen(
                 )
             }
 
+            if (showAllPages) {
+                AllPagesGrid(
+                    book = bk,
+                    currentPage = pageIndex + 1,
+                    onPick = { p ->
+                        Sfx.tap()
+                        pageIndex = (p - 1).coerceIn(0, bk.totalPages - 1)
+                        showAllPages = false
+                    },
+                    onClose = { Sfx.close(); showAllPages = false }
+                )
+            }
+
             // bottom bar
             AnimatedVisibility(visible = showUi, modifier = Modifier.align(Alignment.BottomCenter)) {
                 if (isImageBook) {
@@ -357,19 +373,17 @@ fun ReaderScreen(
                         onAnnotations = onAnnotations,
                         persianBar = {
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 1.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                // راست‌به‌چپ: سمت راست «صفحهٔ قبل»
-                                BarPill("صفحهٔ قبل", enabled = pageIndex > 0) {
+                                MiniPill("صفحهٔ قبل", pageIndex > 0) {
                                     Sfx.page(); pagesThisSession++
                                     pageIndex = (pageIndex - 1).coerceAtLeast(0)
                                 }
-                                BarPill(
+                                MiniPill(
                                     if (pageDirection == "vertical") "فارسی · عمودی" else "فارسی · افقی",
-                                    enabled = true,
-                                    highlight = true
+                                    true, highlight = true
                                 ) {
                                     Sfx.tap()
                                     val d = if (pageDirection == "vertical") "horizontal" else "vertical"
@@ -377,10 +391,14 @@ fun ReaderScreen(
                                     SettingsStore.pageDirection = d
                                     SettingsStore.save()
                                 }
-                                BarPill("صفحهٔ بعد", enabled = pageIndex < bk.totalPages - 1) {
+                                MiniPill("صفحهٔ بعد", pageIndex < bk.totalPages - 1) {
                                     Sfx.page(); pagesThisSession++
                                     pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1)
                                 }
+                                MiniPill("همهٔ صفحات", true, highlight = true) {
+                                    Sfx.open(); showAllPages = true
+                                }
+                                Spacer(Modifier.weight(1f))
                             }
                         }
                     )
@@ -947,9 +965,9 @@ private fun SelectionSheet(
     )
 }
 
-/** دکمهٔ متنی فارسی برای نوار پایین. */
+/** دکمهٔ کوچک فارسی برای نوار پایین. */
 @Composable
-private fun BarPill(
+private fun MiniPill(
     label: String,
     enabled: Boolean,
     highlight: Boolean = false,
@@ -957,19 +975,115 @@ private fun BarPill(
 ) {
     Box(
         Modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(
-                if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
+                if (highlight) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
             )
             .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 16.dp, vertical = 9.dp)
+            .padding(horizontal = 9.dp, vertical = 3.dp)
     ) {
         Text(
             label,
-            fontSize = 12.sp,
+            fontSize = 10.sp,
             color = if (enabled) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f)
+            else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
         )
+    }
+}
+
+/** نمای همهٔ صفحات: شبکهٔ بندانگشتی همهٔ صفحه‌های کتاب، فقط برای انتخاب صفحه. */
+@Composable
+private fun AllPagesGrid(
+    book: com.shahrour.reader.data.Book,
+    currentPage: Int,
+    onPick: (Int) -> Unit,
+    onClose: () -> Unit
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val thumbs = remember { androidx.compose.runtime.mutableStateMapOf<Int, androidx.compose.ui.graphics.ImageBitmap>() }
+    val listState = androidx.compose.foundation.lazy.grid.rememberLazyGridState(
+        initialFirstVisibleItemIndex = ((currentPage - 1) / 3).coerceAtLeast(0)
+    )
+    // دسته‌های ۱۰ صفحه‌ای: فقط صفحه‌های نزدیک ناحیهٔ دیده‌شدن بارگذاری می‌شوند
+    val firstVisible by androidx.compose.runtime.derivedStateOf { listState.firstVisibleItemIndex }
+    // حافظهٔ بندانگشتی محدود می‌ماند: دور از دید پاک می‌شود
+    androidx.compose.runtime.LaunchedEffect(firstVisible) {
+        val lo = (firstVisible / 3) - 12
+        val hi = (firstVisible / 3) + 30
+        thumbs.keys.toList().forEach { k -> if (k !in lo..hi) thumbs.remove(k) }
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background.copy(alpha = 0.98f))
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("همهٔ صفحات (${book.totalPages})", fontSize = 14.sp, style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = onClose) { Text("بستن") }
+            }
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(book.totalPages) { idx ->
+                    val pageNo = idx + 1
+                    val bmp = thumbs[pageNo]
+                    val inWindow = pageNo - 1 >= firstVisible - 3 && pageNo - 1 <= firstVisible + 12
+                    androidx.compose.runtime.LaunchedEffect(pageNo, inWindow) {
+                        if (inWindow && thumbs[pageNo] == null) {
+                            val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                try {
+                                    ctx.assets.open("pages/p%03d.jpg".format(pageNo)).use { st ->
+                                        val o = android.graphics.BitmapFactory.Options().apply {
+                                            inSampleSize = 4
+                                            inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+                                        }
+                                        android.graphics.BitmapFactory.decodeStream(st, null, o)
+                                            ?.asImageBitmap()
+                                    }
+                                } catch (_: Throwable) { null }
+                            }
+                            if (b != null) thumbs[pageNo] = b
+                        }
+                    }
+                    Column(
+                        Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(
+                                if (pageNo == currentPage) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            )
+                            .clickable { onPick(pageNo) }
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (bmp != null) {
+                            androidx.compose.foundation.Image(
+                                bitmap = bmp,
+                                contentDescription = "صفحهٔ $pageNo",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                                modifier = Modifier.fillMaxWidth().height(150.dp)
+                            )
+                        } else {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth().height(150.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text("…", fontSize = 12.sp) }
+                        }
+                        Text("$pageNo", fontSize = 11.sp)
+                    }
+                }
+            }
+        }
     }
 }

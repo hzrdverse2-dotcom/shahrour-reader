@@ -178,62 +178,6 @@ fun ImageReader(
             }
         }
 
-        // نوار پایین: «صفحهٔ قبل» — «فارسی/جهت» — «صفحهٔ بعد»
-        if (zs.scale <= 1.01f) {
-            Row(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // راست‌به‌چپ: سمت راست «صفحهٔ قبل»
-                BottomPill("صفحهٔ قبل", pal, enabled = current > 0) {
-                    com.shahrour.reader.data.Sfx.page(); onPrev()
-                }
-                BottomPill(
-                    if (vertical) "فارسی · عمودی" else "فارسی · افقی",
-                    pal,
-                    enabled = true,
-                    highlight = true
-                ) {
-                    com.shahrour.reader.data.Sfx.tap()
-                    val want = if (vertical) "horizontal" else "vertical"
-                    com.shahrour.reader.data.SettingsStore.pageDirection = want
-                    com.shahrour.reader.data.SettingsStore.save()
-                }
-                BottomPill("صفحهٔ بعد", pal, enabled = current < total - 1) {
-                    com.shahrour.reader.data.Sfx.page(); onNext()
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BottomPill(
-    label: String,
-    pal: Palette,
-    enabled: Boolean,
-    highlight: Boolean = false,
-    onClick: () -> Unit
-) {
-    Box(
-        Modifier
-            .background(
-                if (highlight) pal.surface.copy(alpha = 0.95f) else pal.surface.copy(alpha = 0.85f),
-                RoundedCornerShape(20.dp)
-            )
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(enabled = enabled) { onClick() }
-            .padding(horizontal = 14.dp, vertical = 9.dp)
-    ) {
-        Text(
-            label,
-            fontSize = 12.sp,
-            color = if (enabled) pal.text else pal.muted.copy(alpha = 0.5f)
-        )
     }
 }
 
