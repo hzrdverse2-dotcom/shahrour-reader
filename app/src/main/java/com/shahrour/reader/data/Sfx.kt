@@ -14,7 +14,7 @@ import androidx.compose.runtime.setValue
  */
 object Sfx {
     var enabled by mutableStateOf(true)
-    var volume by mutableFloatStateOf(0.7f)
+    var volume by mutableFloatStateOf(0.55f)
 
     private var pool: SoundPool? = null
     private val ids = mutableMapOf<String, Int>()
@@ -40,7 +40,7 @@ object Sfx {
         }
         pool = sp
         enabled = SettingsStore.sfxEnabled
-        volume = SettingsStore.sfxVolume
+        volume = SettingsStore.sfxVolume.coerceAtMost(0.8f)
     }
 
     fun play(name: String, gain: Float = 1f) {
@@ -52,14 +52,14 @@ object Sfx {
         sp.play(id, v, v, 1, 0, 1f)
     }
 
-    fun tap() = play("sfx_tap", 0.9f)
-    fun click() = play("sfx_click", 0.8f)
-    fun on() = play("sfx_on")
-    fun off() = play("sfx_off")
-    fun page() = play("sfx_page", 0.8f)
-    fun open() = play("sfx_open", 0.9f)
-    fun close() = play("sfx_close", 0.9f)
-    fun success() = play("sfx_success")
-    fun error() = play("sfx_error")
-    fun bookmark() = play("sfx_bookmark")
+    fun tap() = play("sfx_tap", 0.55f)
+    fun click() = play("sfx_click", 0.5f)
+    fun on() = play("sfx_on", 0.6f)
+    fun off() = play("sfx_off", 0.55f)
+    fun page() = play("sfx_page", 0.45f)
+    fun open() = play("sfx_open", 0.55f)
+    fun close() = play("sfx_close", 0.5f)
+    fun success() = play("sfx_success", 0.6f)
+    fun error() = play("sfx_error", 0.5f)
+    fun bookmark() = play("sfx_bookmark", 0.55f)
 }

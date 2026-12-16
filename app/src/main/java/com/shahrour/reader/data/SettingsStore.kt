@@ -99,7 +99,7 @@ object SettingsStore {
         ttsPitch = f("ttsPitch", 1.0f)
         ttsAutoScroll = prefs.getBoolean("ttsAutoScroll", true)
         sfxEnabled = prefs.getBoolean("sfxEnabled", true)
-        sfxVolume = prefs.getFloat("sfxVolume", 0.7f)
+        sfxVolume = prefs.getFloat("sfxVolume", 0.55f)
     }
 
     private val directionChannel = kotlinx.coroutines.flow.MutableStateFlow("horizontal")
