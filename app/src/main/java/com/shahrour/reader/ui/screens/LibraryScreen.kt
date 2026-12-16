@@ -3,6 +3,7 @@ package com.shahrour.reader.ui.screens
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,7 +84,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun LibraryScreen(
     onOpen: (Book) -> Unit,
@@ -271,6 +272,7 @@ fun LibraryScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BookTile(book: Book, onClick: () -> Unit, onLongClick: () -> Unit, onDelete: () -> Unit) {
     Column(
@@ -320,6 +322,7 @@ private fun BookTile(book: Book, onClick: () -> Unit, onLongClick: () -> Unit, o
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun BookRow(book: Book, onClick: () -> Unit, onLongClick: () -> Unit, onDelete: () -> Unit) {
     Card(

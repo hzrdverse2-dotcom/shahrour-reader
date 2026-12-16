@@ -1,4 +1,4 @@
-package com.shahrour.reader
+package com.shahrour.reader.ui
 
 import android.Manifest
 import android.app.Activity
