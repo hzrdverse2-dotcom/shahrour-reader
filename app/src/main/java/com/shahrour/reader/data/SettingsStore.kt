@@ -38,7 +38,8 @@ object SettingsStore {
     var pageMargin by mutableStateOf(20f)
     var fontFamily by mutableStateOf("vazir")        // vazir | noto | amiri | system
     var readingTheme by mutableStateOf("sepia")      // light | dark | sepia | night-paper
-    var readingMode by mutableStateOf("scroll")      // scroll | paged
+    var readingMode by mutableStateOf("scroll")
+    var pageDirection by mutableStateOf("horizontal")   // horizontal | vertical      // scroll | paged
     var textColor by mutableStateOf(0)               // 0 = from theme, else ARGB
     var pageAnim by mutableStateOf("slide")          // slide | curl | fade | none
     var showClock by mutableStateOf(true)
@@ -80,6 +81,7 @@ object SettingsStore {
         fontFamily = s("fontFamily", "vazir")
         readingTheme = s("readingTheme", "sepia")
         readingMode = s("readingMode", "scroll")
+        pageDirection = s("pageDirection", "horizontal")
         textColor = i("textColor", 0)
         pageAnim = s("pageAnim", "slide")
         showClock = prefs.getBoolean("showClock", true)
@@ -114,6 +116,7 @@ object SettingsStore {
             .putString("fontFamily", fontFamily)
             .putString("readingTheme", readingTheme)
             .putString("readingMode", readingMode)
+            .putString("pageDirection", pageDirection)
             .putInt("textColor", textColor)
             .putString("pageAnim", pageAnim)
             .putBoolean("showClock", showClock)

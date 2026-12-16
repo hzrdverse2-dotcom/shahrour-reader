@@ -29,7 +29,12 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         CurrentActivity.weak = java.lang.ref.WeakReference(this)
         pendingUri = intent?.data
+        // همهٔ صفحه‌ها راست‌به‌چپ
+        window.decorView.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
         setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl
+            ) {
             ReaderTheme {
                 var unlocked by remember { mutableStateOf(!SettingsStore.appLock || SettingsStore.pin.isBlank()) }
                 AppRoot(
@@ -38,6 +43,7 @@ class MainActivity : ComponentActivity() {
                     openUri = pendingUri,
                     onUriConsumed = { pendingUri = null }
                 )
+            }
             }
         }
         applyBrightness()

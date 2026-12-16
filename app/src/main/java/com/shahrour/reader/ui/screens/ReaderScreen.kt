@@ -187,7 +187,7 @@ fun ReaderScreen(
         fontFamily = AppFonts.pick(SettingsStore.fontFamily),
         fontSize = SettingsStore.fontSize.sp,
         lineHeight = (SettingsStore.fontSize * SettingsStore.lineHeight).sp,
-        color = pal.text,
+        color = if (SettingsStore.textColor == 0) pal.text else Color(SettingsStore.textColor),
         textAlign = TextAlign.Justify
     )
 
@@ -202,6 +202,35 @@ fun ReaderScreen(
     val chapter: Chapter = data.chapters.getOrNull(chapterIndex) ?: data.chapters.first()
     val progress = if (isImageBook) (pageIndex + 1f) / bk.totalPages.coerceAtLeast(1)
                    else if (data.chapters.isEmpty()) 0f else (chapterIndex + 1f) / data.chapters.size
+
+    fun sharePage(page: Int) {
+        val file = java.io.File(ctx.cacheDir, "page-$page.jpg")
+        try {
+            if (!file.exists()) ctx.assets.open("pages/p%03d.jpg".format(page + 1)).use { ins ->
+                file.outputStream().use { ins.copyTo(it) }
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                ctx, ctx.packageName + ".fileprovider", file
+            )
+            val i = Intent(Intent.ACTION_SEND).apply {
+                type = "image/jpeg"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, "«${data.title}» — صفحهٔ ${page + 1}")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            ctx.startActivity(Intent.createChooser(i, "فرستادن صفحه به…"))
+        } catch (_: Throwable) {
+            scope.launch { snackbar.showSnackbar("فرستادن صفحه ممکن نشد") }
+        }
+    }
+
+    fun copyPageText(page: Int) {
+        val ch = data.chapters.firstOrNull { page + 1 in it.pages } ?: chapter
+        val txt = ch.paragraphs.joinToString("\n") { it.text }
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("book", txt))
+        scope.launch { snackbar.showSnackbar("متن صفحهٔ ${page + 1} کپی شد") }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -223,7 +252,9 @@ fun ReaderScreen(
                     onNext = {
                         pagesThisSession++
                         pageIndex = (pageIndex + 1).coerceAtMost(bk.totalPages - 1)
-                    }
+                    },
+                    onSharePage = { p -> sharePage(p) },
+                    onCopyPageText = { p -> copyPageText(p) }
                 )
             } else if (SettingsStore.readingMode == "paged") {
                 PagedChapter(
@@ -257,7 +288,8 @@ fun ReaderScreen(
                     isImage = isImageBook,
                     onStyle = { showStyle = true },
                     onTextMode = {
-                        SettingsStore.readingMode = if (SettingsStore.readingMode == "scroll") "paged" else "scroll"
+                        SettingsStore.pageDirection =
+                            if (SettingsStore.pageDirection == "vertical") "horizontal" else "vertical"
                         SettingsStore.save()
                     },
                     onToc = onToc,
@@ -330,11 +362,7 @@ fun ReaderScreen(
     }
 
     if (showStyle) {
-        StyleSheet(
-            bookId = bookId,
-            onDismiss = { showStyle = false },
-            onChanged = { }
-        )
+        TextSettingsSheet(onDismiss = { showStyle = false })
     }
 
     if (showTts) {

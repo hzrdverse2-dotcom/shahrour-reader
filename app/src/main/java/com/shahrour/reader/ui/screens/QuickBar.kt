@@ -69,10 +69,14 @@ fun QuickBar(
                     modifier = Modifier.size(width = 62.dp, height = 32.dp)
                 )
             }
-            ChipButton("Aa", Icons.Filled.FormatSize, onStyle)
+            ChipButton("متن و رنگ", Icons.Filled.FormatSize, onStyle)
             ChipButton("فونت", Icons.Filled.TextFields, onStyle)
             ChipButton("روشنایی", Icons.Filled.LightMode, onStyle)
-            if (!isImage) ChipButton("حالت", Icons.Filled.SwapVert, onTextMode)
+            ChipButton(
+                if (SettingsStore.pageDirection == "vertical") "افقی" else "عمودی",
+                Icons.Filled.SwapVert,
+                onTextMode
+            )
             ChipButton("فهرست", Icons.Filled.List, onToc)
             ChipButton("جست‌وجو", Icons.Filled.Search, onSearch)
             ChipButton("یادداشت", Icons.Filled.Bookmarks, onAnnotations)
