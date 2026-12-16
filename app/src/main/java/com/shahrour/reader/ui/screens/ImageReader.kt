@@ -9,6 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
@@ -35,6 +40,7 @@ import com.shahrour.reader.data.Book
 import com.shahrour.reader.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableStateMapOf
 
 /** Reads the bundled book as page images (159 pages) — no import, fully offline. */
 @Composable
@@ -61,6 +67,9 @@ fun ImageReader(
         if (pager.currentPage != target) pager.animateScrollToPage(target)
     }
 
+    // فقط چند صفحهٔ نزدیک نگه داشته می‌شود تا حافظه پر نشود و برنامه هنگ نکند
+    val cache = remember { mutableStateMapOf<Int, ImageBitmap>() }
+
     var zoom by remember { mutableFloatStateOf(1f) }
     var panX by remember { mutableFloatStateOf(0f) }
     var panY by remember { mutableFloatStateOf(0f) }
@@ -73,22 +82,36 @@ fun ImageReader(
         zoom = 1f; panX = 0f; panY = 0f
     }
 
+    Box(Modifier.fillMaxSize()) {
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize(),
         userScrollEnabled = zoom <= 1.01f
     ) { page ->
-        val asset = "pages/p%03d.jpg".format(page + 1)
-        var bmp by remember(asset) { mutableStateOf<ImageBitmap?>(null) }
-        LaunchedEffect(asset) {
-            bmp = withContext(Dispatchers.IO) {
-                try {
-                    ctx.assets.open(asset).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-                } catch (_: Throwable) {
-                    null
+        // بارگذاری تنبل: صفحهٔ جاری و همسایه‌ها، بقیه رها می‌شوند
+        LaunchedEffect(page) {
+            val need = listOf(page - 1, page, page + 1).filter { it in 0 until total }
+            // پاک کردن صفحه‌های دورتر از پنجرهٔ ۳ تایی
+            cache.keys.toList().forEach { k ->
+                if (k !in need) cache.remove(k)
+            }
+            need.forEach { p ->
+                if (cache[p] == null) {
+                    val bmp = withContext(Dispatchers.IO) {
+                        try {
+                            ctx.assets.open("pages/p%03d.jpg".format(p + 1)).use { stream ->
+                                val opts = BitmapFactory.Options().apply { inPreferredConfig = android.graphics.Bitmap.Config.RGB_565 }
+                                BitmapFactory.decodeStream(stream, null, opts)?.asImageBitmap()
+                            }
+                        } catch (_: Throwable) {
+                            null
+                        }
+                    }
+                    if (bmp != null) cache[p] = bmp
                 }
             }
         }
+        val bmp = cache[page]
 
         Box(
             Modifier
@@ -158,5 +181,50 @@ fun ImageReader(
                 )
             }
         }
+    }
+
+        // دکمه‌های همیشگی پایین صفحه — راست‌به‌چپ: راست «صفحهٔ قبل»، چپ «صفحهٔ بعد»
+        if (zoom <= 1.01f) {
+            NavButton(
+                left = false,
+                enabled = pager.currentPage > 0,
+                pal = pal,
+                onClick = onPrev,
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+            )
+            NavButton(
+                left = true,
+                enabled = pager.currentPage < total - 1,
+                pal = pal,
+                onClick = onNext,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(10.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavButton(
+    left: Boolean,
+    enabled: Boolean,
+    pal: Palette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.material3.FilledIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.size(46.dp),
+        colors = androidx.compose.material3.IconButtonDefaults.filledIconButtonColors(
+            containerColor = pal.surface.copy(alpha = 0.85f),
+            contentColor = pal.text,
+            disabledContainerColor = pal.surface.copy(alpha = 0.35f),
+            disabledContentColor = pal.muted
+        )
+    ) {
+        Icon(
+            imageVector = if (left) Icons.AutoMirrored.Filled.KeyboardArrowLeft else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = if (left) "صفحهٔ بعد" else "صفحهٔ قبل"
+        )
     }
 }

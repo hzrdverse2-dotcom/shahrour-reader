@@ -251,6 +251,22 @@ fun ReaderScreen(
                 )
             }
 
+            // نوار تنظیمات سریع — همیشه بالای صفحه، با یک لمس
+            AnimatedVisibility(visible = showUi, modifier = Modifier.align(Alignment.TopCenter)) {
+                QuickBar(
+                    isImage = isImageBook,
+                    onStyle = { showStyle = true },
+                    onTextMode = {
+                        SettingsStore.readingMode = if (SettingsStore.readingMode == "scroll") "paged" else "scroll"
+                        SettingsStore.save()
+                    },
+                    onToc = onToc,
+                    onSearch = onSearchInBook,
+                    onAnnotations = onAnnotations,
+                    onSettings = onSettings
+                )
+            }
+
             // top bar
             AnimatedVisibility(visible = showUi, modifier = Modifier.align(Alignment.TopCenter)) {
                 ReaderTopBar(
@@ -391,7 +407,7 @@ private fun ReaderTopBar(
     onDict: () -> Unit,
     onSettings: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), shadowElevation = 2.dp) {
+    Surface(color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f), shadowElevation = 2.dp, modifier = Modifier.padding(top = 44.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
